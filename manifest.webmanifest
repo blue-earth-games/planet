@@ -1,0 +1,18 @@
+{
+  "name": "ちいさな惑星づくり Blue Earth",
+  "short_name": "惑星づくり",
+  "description": "灰色の岩の玉に、水・空気・草・森・生き物を足して、青い星に育てる放置ゲーム。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#04060f",
+  "theme_color": "#04060f",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

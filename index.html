@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04060f">
+<title>ちいさな惑星づくり Blue Earth</title>
+<meta name="description" content="灰色の岩の玉に、水・空気・草・森・生き物を足して、青い星に育てる放置ゲーム。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="惑星づくり">
+<meta property="og:title" content="ちいさな惑星づくり Blue Earth">
+<meta property="og:description" content="岩の玉を、青い星に。水と草と命を足して地球を育てる放置ゲーム。">
+<meta property="og:image" content="https://blue-earth-games.github.io/planet/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04060f;--panel:#0b1226;--panel2:#111b36;--line:#22305a;--ink:#e8eefc;--dim:#8d9bc0;--blue:#4aa8ff;--green:#5ed38a;--gold:#ffd36b;--red:#ff7a59}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic",system-ui,sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid var(--line);background:#060a18}
+header h1{margin:0;font-size:17px;font-weight:900;letter-spacing:.04em;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 small{color:var(--blue);font-size:12px;margin-left:6px;letter-spacing:.08em}
+.hb{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;min-width:40px}
+.hb.off{opacity:.45}
+.wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(330px,.85fr);min-height:0}
+.view{position:relative;min-height:0;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:pointer}
+.hud{position:absolute;left:0;right:0;top:10px;text-align:center;pointer-events:none}
+.amt{font-size:clamp(26px,5vw,40px);font-weight:900;letter-spacing:.02em;text-shadow:0 2px 12px #000}
+.amt i{font-style:normal;color:var(--gold);margin-right:6px}
+.rate{color:var(--dim);font-size:14px;margin-top:2px}
+.bottom{position:absolute;left:12px;right:12px;bottom:12px;pointer-events:none;text-align:center}
+.pname{font-size:15px;font-weight:700;margin-bottom:6px;text-shadow:0 2px 8px #000}
+.bar{height:12px;border-radius:99px;background:#ffffff14;overflow:hidden;max-width:420px;margin:0 auto;border:1px solid #ffffff22}
+.bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c8590,#3fa0ff 50%,#4fd18a);transition:width .6s}
+.blabel{font-size:13px;color:var(--dim);margin-top:5px}
+.blabel b{color:var(--ink)}
+.next{font-size:12px;color:var(--dim);margin-top:3px}
+.panel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--panel)}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;padding:11px 4px;font-weight:700;font-size:14px;color:var(--dim);border-bottom:3px solid transparent;position:relative}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--blue)}
+.tabs button .dot{position:absolute;top:7px;right:calc(50% - 30px);width:7px;height:7px;border-radius:50%;background:var(--gold);display:none}
+.tabs button .dot.show{display:block}
+.list{flex:1;overflow-y:auto;padding:10px;-webkit-overflow-scrolling:touch}
+.amtSel{display:flex;gap:6px;margin:0 0 8px}
+.amtSel button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;font-size:13px}
+.amtSel button.on{border-color:var(--blue);color:var(--blue)}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 8px}
+.item:disabled{cursor:default}
+.item.no{opacity:.55}
+.item.can{border-color:#3a5fa8;box-shadow:0 0 0 1px #3a5fa855 inset}
+.item.done{opacity:.5}
+.item .ic{flex:none;width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-size:22px;background:#ffffff0d}
+.item .tx{flex:1;min-width:0}
+.item .nm{font-weight:700;font-size:15px}
+.item .ds{font-size:12px;color:var(--dim);margin-top:2px;line-height:1.45}
+.item .ct{flex:none;text-align:right;font-weight:700;font-size:14px}
+.item .ct small{display:block;color:var(--dim);font-weight:500;font-size:11px}
+.item .own{font-size:20px;font-weight:900;color:var(--dim);min-width:28px;text-align:right}
+.locked{border-style:dashed}
+.sec{font-size:13px;color:var(--dim);margin:14px 2px 8px;font-weight:700;letter-spacing:.06em}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
+.card h3{margin:0 0 6px;font-size:15px}
+.card p{margin:4px 0;font-size:13px;color:var(--dim);line-height:1.55}
+.stats{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px}
+.stats span:nth-child(even){text-align:right;font-weight:700}
+.big{display:block;width:100%;padding:12px;border-radius:12px;border:0;font-weight:900;font-size:15px;margin-top:8px}
+.big.blue{background:linear-gradient(135deg,#2f7dff,#29b38a);color:#fff}
+.big.ghost{background:none;border:1px solid var(--line)}
+.big:disabled{opacity:.4;cursor:default}
+.shrow{display:flex;gap:6px;margin-top:8px}
+.shrow a,.shrow button{flex:1;text-align:center;padding:9px 4px;border-radius:10px;background:#0b1226;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:13px;font-weight:700}
+.stext{white-space:pre-wrap;font-size:12px;color:var(--dim);margin:6px 0 0;user-select:text}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.ach div{background:#ffffff08;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;color:var(--dim)}
+.ach div.got{color:var(--ink);border-color:#3a6a52;background:#5ed38a14}
+.ach div b{display:block;font-size:13px;margin-bottom:2px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.gal figure{margin:0;text-align:center;font-size:11px;color:var(--dim)}
+.gal canvas{width:72px;height:72px;display:block;margin:0 auto 4px}
+.kofi{display:block;margin:12px 0 4px;padding:11px;border-radius:12px;text-align:center;font-weight:700;color:var(--ink);text-decoration:none;border:1px solid var(--line)}
+.kofi:hover{border-color:var(--gold);color:var(--gold)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%) translateY(-20px);background:#0d1733f2;border:1px solid #3a5fa8;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.35s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.modal{position:fixed;inset:0;background:#02040bd9;display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.modal.show{display:flex}
+.mbox{background:var(--panel);border:1px solid #3a5fa8;border-radius:18px;padding:20px;max-width:420px;width:100%;text-align:center;max-height:92vh;overflow:auto}
+.mbox h2{margin:4px 0 6px;font-size:24px;font-weight:900;background:linear-gradient(90deg,#6fc3ff,#5ed38a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mbox p{color:var(--dim);font-size:14px;line-height:1.6;margin:6px 0}
+.mbox canvas{width:160px;height:160px;display:block;margin:6px auto}
+.mbox .shrow{text-align:left}
+@media(max-width:760px){
+ .wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(260px,46%) minmax(0,1fr)}
+ .panel{border-left:0;border-top:1px solid var(--line)}
+ header h1{font-size:15px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><span data-i18n="title">ちいさな惑星づくり</span><small>BLUE EARTH</small></h1>
+  <button class="hb" id="bgmBtn" type="button" aria-label="BGM">♪</button>
+  <button class="hb" id="seBtn" type="button" aria-label="SE">🔊</button>
+  <button class="hb" id="langBtn" type="button">EN</button>
+</header>
+<div class="wrap">
+  <div class="view">
+    <canvas id="cv"></canvas>
+    <div class="hud"><div class="amt"><i>✦</i><span id="amt">0</span></div><div class="rate" id="rate"></div></div>
+    <div class="bottom">
+      <div class="pname" id="pname"></div>
+      <div class="bar"><b id="barB"></b></div>
+      <div class="blabel" id="blabel"></div>
+      <div class="next" id="nextHint"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="tabs" role="tablist">
+      <button type="button" data-tab="evo" class="on"><span data-i18n="tEvo">進化</span><i class="dot" id="dotEvo"></i></button>
+      <button type="button" data-tab="life"><span data-i18n="tLife">生命</span><i class="dot" id="dotLife"></i></button>
+      <button type="button" data-tab="up"><span data-i18n="tUp">強化</span><i class="dot" id="dotUp"></i></button>
+      <button type="button" data-tab="rec"><span data-i18n="tRec">記録</span><i class="dot" id="dotRec"></i></button>
+    </div>
+    <div class="list" id="list"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const SHARE_URL='https://blue-earth-games.github.io/planet/';
+// ===== 言語：サイトと共通の設定（beg-lang）。#en / #ja でも切り替え可 =====
+let lang='ja';try{lang=localStorage.getItem('beg-lang')||(/^ja/i.test(navigator.language||'ja')?'ja':'en')}catch(e){}
+if(location.hash==='#en'||location.hash==='#ja')lang=location.hash.slice(1);
+
+// ===== ゲームデータ =====
+// 進化（1回きりの大きな買い物）。買うたびに星の見た目が変わる
+const STAGES=[
+ {cost:0,ic:'🪨',ja:['岩の玉','灰色で、何もない星。'],en:['A ball of rock','Gray, silent, empty.']},
+ {cost:40,ic:'🌋',ja:['マグマが目覚める','地面の割れ目から熱がのぼる。「火山」が使えるようになる。'],en:['Magma awakens','Heat rises through the cracks. Unlocks Volcanoes.']},
+ {cost:600,ic:'🌫️',ja:['大気が生まれる','星がうすい空気の衣をまとう。'],en:['An atmosphere forms','The planet wraps itself in thin air.']},
+ {cost:3500,ic:'🌧️',ja:['雨が降り、海ができる','「雨雲」が使えるようになる。雨雲を増やすほど海が広がる。'],en:['Rain falls, seas form','Unlocks Rain Clouds. More clouds, wider oceans.']},
+ {cost:2.5e4,ic:'🦠',ja:['雲と小さな命','海の中に最初の命。空に白い雲が流れる。'],en:['Clouds and tiny life','The first life stirs in the sea. White clouds drift by.']},
+ {cost:1.2e5,ic:'🌱',ja:['草が芽吹く','「草原」が使えるようになる。陸が緑に染まっていく。'],en:['Grass sprouts','Unlocks Meadows. The land turns green.']},
+ {cost:8e5,ic:'🌳',ja:['森が広がる','「森」が使えるようになる。'],en:['Forests spread','Unlocks Forests.']},
+ {cost:4e6,ic:'🐟',ja:['海に魚が泳ぐ','「魚の群れ」が使えるようになる。海があざやかな青に。'],en:['Fish fill the seas','Unlocks Schools of Fish. The ocean turns vivid blue.']},
+ {cost:2e7,ic:'🦌',ja:['動物が歩きだす','「動物」が使えるようになる。'],en:['Animals walk the land','Unlocks Animals.']},
+ {cost:1.2e8,ic:'🌍',ja:['青い星 Blue Earth','水と緑と命にあふれた、青い星の完成。'],en:['Blue Earth','A blue world, full of water, green and life.']}
+];
+// 生命（何個でも買える。放置で ✦ を生む）
+const PROD=[
+ {c:15,r:.5,st:0,ic:'☄️',ja:['隕石','宇宙から岩を呼び寄せる。'],en:['Meteor','Pulls rocks in from space.']},
+ {c:110,r:4,st:1,ic:'🌋',ja:['火山','大地の熱をくみあげる。'],en:['Volcano','Draws heat from deep below.']},
+ {c:1200,r:26,st:3,ic:'🌧️',ja:['雨雲','雨を降らせて海を広げる。'],en:['Rain Cloud','Rain that widens the seas.']},
+ {c:1.3e4,r:150,st:5,ic:'🌱',ja:['草原','陸を緑でおおう。'],en:['Meadow','Covers the land in green.']},
+ {c:1.4e5,r:850,st:6,ic:'🌳',ja:['森','深い緑を育てる。'],en:['Forest','Grows deep green woods.']},
+ {c:1.2e6,r:5500,st:7,ic:'🐟',ja:['魚の群れ','海に命をめぐらせる。'],en:['School of Fish','Life swirling through the sea.']},
+ {c:1.2e7,r:36000,st:8,ic:'🦌',ja:['動物','大地をかけまわる。'],en:['Animals','Running across the land.']}
+];
+const UT=[10,25,50,100],UM=[2,2,3,3],UC=[25,400,8000,2e5];
+const ROMAN=['I','II','III','IV'];
+// 強化（1回きり）
+const UPS=[];
+PROD.forEach((p,i)=>UT.forEach((t,k)=>UPS.push({id:'p'+i+'_'+k,kind:'prod',p:i,need:t,m:UM[k],cost:p.c*UC[k],st:p.st,ic:p.ic,ja:[p.ja[0]+'の力 '+ROMAN[k],p.ja[0]+'の生産 ×'+UM[k]+'（'+t+'個で解放）'],en:[p.en[0]+' Power '+ROMAN[k],p.en[0]+' output ×'+UM[k]+' (needs '+t+')']})));
+UPS.push(
+ {id:'t1',kind:'tap',cost:100,st:0,ic:'👆',tm:2,ja:['指先の引力','タップの力 ×2'],en:['Fingertip Gravity','Tap power ×2']},
+ {id:'t2',kind:'tap',cost:5000,st:2,ic:'🪐',tp:.02,ja:['小惑星の手','タップで 毎秒の2% も得る'],en:['Asteroid Hand','Taps also give 2% of your /sec']},
+ {id:'t3',kind:'tap',cost:5e5,st:5,ic:'💫',tp:.04,ja:['彗星の手','タップで 毎秒の4% をさらに得る'],en:['Comet Hand','Taps give another 4% of your /sec']},
+ {id:'g1',kind:'glob',cost:1.5e4,st:2,ic:'☀️',m:1.5,ja:['太陽の光','すべての生産 ×1.5'],en:['Sunlight','All output ×1.5']},
+ {id:'g2',kind:'glob',cost:1.5e6,st:4,ic:'🌊',m:1.5,ja:['潮の満ち引き','すべての生産 ×1.5'],en:['Tides','All output ×1.5']},
+ {id:'g3',kind:'glob',cost:1e8,st:8,ic:'🎵',m:2,ja:['命のうた','すべての生産 ×2'],en:['Song of Life','All output ×2']},
+ {id:'s1',kind:'star',cost:3e4,st:3,ic:'🌠',ja:['流れ星の道','流れ星がよく来るようになり、ごほうびも2倍'],en:['Meteor Path','Shooting stars come more often and give 2×']}
+);
+const ACH=[
+ {id:'tap100',ja:['はじめの百回','100回タップした'],en:['First hundred','Tapped 100 times'],ok:s=>s.taps>=100},
+ {id:'tap1000',ja:['星をなでる手','1,000回タップした'],en:['Gentle hands','Tapped 1,000 times'],ok:s=>s.taps>=1000},
+ {id:'met25',ja:['隕石の雨','隕石を25個そろえた'],en:['Meteor shower','Own 25 Meteors'],ok:s=>s.n[0]>=25},
+ {id:'ocean',ja:['はじめての海','海ができた'],en:['First ocean','Made an ocean'],ok:s=>s.stage>=3||s.planets.length>0},
+ {id:'green',ja:['みどりの星','草が芽吹いた'],en:['Green world','Grass sprouted'],ok:s=>s.stage>=5||s.planets.length>0},
+ {id:'star1',ja:['ねがいごと','流れ星をつかまえた'],en:['Make a wish','Caught a shooting star'],ok:s=>s.stars>=1},
+ {id:'star20',ja:['星をあつめる人','流れ星を20回つかまえた'],en:['Star collector','Caught 20 shooting stars'],ok:s=>s.stars>=20},
+ {id:'earth',ja:['Blue Earth','はじめて青い星を育てた'],en:['Blue Earth','Grew your first blue planet'],ok:s=>s.planets.length>=1},
+ {id:'fast30',ja:['はやい星','30分以内に青い星にした'],en:['Quick world','Blue Earth within 30 min'],ok:s=>s.planets.some(p=>p.time<=1800e3)},
+ {id:'fast15',ja:['光の速さ','15分以内に青い星にした'],en:['Light speed','Blue Earth within 15 min'],ok:s=>s.planets.some(p=>p.time<=900e3)},
+ {id:'pl3',ja:['小さな星座','3つの星を育てた'],en:['Little constellation','Grew 3 planets'],ok:s=>s.planets.length>=3},
+ {id:'pl10',ja:['星の庭師','10個の星を育てた'],en:['Star gardener','Grew 10 planets'],ok:s=>s.planets.length>=10},
+ {id:'rate1m',ja:['あふれる力','毎秒100万 ✦ に届いた'],en:['Overflowing','Reached 1M ✦/sec'],ok:s=>rate()>=1e6},
+ {id:'seed25',ja:['種の袋','星の種を25個あつめた'],en:['Seed pouch','Collected 25 seeds'],ok:s=>s.seedsAll>=25},
+ {id:'ani50',ja:['にぎやかな星','動物を50にした'],en:['Lively planet','Own 50 Animals'],ok:s=>s.n[6]>=50}
+];
+
+// ===== 言葉 =====
+const T={
+ ja:{title:'ちいさな惑星づくり',tEvo:'進化',tLife:'生命',tUp:'強化',tRec:'記録',perSec:'毎秒',tap:'タップで',blue:p=>'Blue Earth まで <b>'+p+'%</b>',blueDone:'<b>Blue Earth</b> 完成！',
+  next:(n,c)=>'次の進化：'+n+'（✦'+c+'）',nextDone:'このまま育てて、星の種をふやそう',locked:'まだ使えない',lockedBy:n=>'「'+n+'」で解放',evolved:'進化ずみ',buy:'進化する',owned:'もっている',
+  max:'最大',upNone:'今買える強化はありません。生命を増やすと現れます。',bought:'購入ずみ',
+  stats:'この星のきろく',stAge:'育てた時間',stTotal:'この星で生んだ ✦',stTaps:'タップ',stStars:'流れ星',stPlanets:'育てた星',stSeeds:'星の種',stBonus:'生産ボーナス',
+  prestige:'新しい星を育てる',prestigeDesc:'いまの星を図鑑にのこして、また岩の玉から育て直します。星の種1個につき生産 +10%。',prestigeLock:'青い星（Blue Earth）を完成させると、新しい星へ旅立てます。',
+  prestigeBtn:n=>'新しい星へ（星の種 +'+n+'）',confirm:'いまの星は図鑑にのこり、✦・生命・強化はリセットされます。新しい星へ旅立ちますか？',
+  ach:'実績',achNote:'実績1つにつき 生産 +2%',gallery:'星の図鑑',galEmpty:'まだ青い星はありません。',share:'シェア',copy:'コピー',copied:'コピーしました',hold:'選択しました。コピーしてね',
+  support:'☕ 開発者を応援する（$1〜）',offline:(t,a)=>'留守の '+t+' のあいだに ✦'+a+' たまりました',star:a=>'流れ星をつかまえた！ ✦'+a,stageUp:n=>'進化：'+n,achGot:n=>'実績「'+n+'」を達成！',
+  doneTitle:'青い星になった！',doneText:(n,t)=>'灰色の岩の玉だった「'+n+'」が、'+t+'で 水と緑と命にあふれる星に育ちました。',keep:'このまま育てる',newPlanet:'新しい星へ旅立つ',
+  shareDone:(n,t,k)=>'岩の玉だった惑星「'+n+'」を 青い星 Blue Earth に育てた！🌍\n'+t+'（'+k+'個目の星）\n#ちいさな惑星づくり',shareProg:(n,p)=>'惑星「'+n+'」を育てています。Blue Earth まで '+p+'% 🌍\n#ちいさな惑星づくり',
+  planetName:n=>'惑星 '+n,days:'日',hours:'時間',mins:'分',secs:'秒',reset:'データを消す',resetQ:'すべてのデータを消して最初からにしますか？（もとに戻せません）',
+  how:'遊び方',howText:'星をタップして ✦ を集め、「生命」を買うと放置でも ✦ が増えます。「進化」で星に水や草を足すと、見た目がどんどん青く緑に変わります。閉じている間も ✦ はたまります（最大8時間）。',
+  toggle:'EN',bgmOn:'BGM オン',bgmOff:'BGM オフ'},
+ en:{title:'Tiny Planet Maker',tEvo:'Evolve',tLife:'Life',tUp:'Boosts',tRec:'Records',perSec:'per sec',tap:'per tap',blue:p=>'<b>'+p+'%</b> to Blue Earth',blueDone:'<b>Blue Earth</b> complete!',
+  next:(n,c)=>'Next: '+n+' (✦'+c+')',nextDone:'Keep growing it to earn more seeds',locked:'Locked',lockedBy:n=>'Unlocked by "'+n+'"',evolved:'Done',buy:'Evolve',owned:'owned',
+  max:'Max',upNone:'No boosts available yet. Grow more life to find some.',bought:'Bought',
+  stats:'This planet',stAge:'Time grown',stTotal:'✦ made here',stTaps:'Taps',stStars:'Shooting stars',stPlanets:'Planets grown',stSeeds:'Star seeds',stBonus:'Output bonus',
+  prestige:'Grow a new planet',prestigeDesc:'Keep this planet in your gallery and start again from a ball of rock. Each star seed gives +10% output.',prestigeLock:'Finish Blue Earth to travel to a new planet.',
+  prestigeBtn:n=>'New planet (+'+n+' seeds)',confirm:'This planet stays in your gallery; ✦, life and boosts reset. Travel to a new planet?',
+  ach:'Achievements',achNote:'Each achievement gives +2% output',gallery:'Planet gallery',galEmpty:'No blue planets yet.',share:'Share',copy:'Copy',copied:'Copied',hold:'Selected — copy it',
+  support:'☕ Support the developer ($1+)',offline:(t,a)=>'While you were away ('+t+') you gathered ✦'+a,star:a=>'Caught a shooting star! ✦'+a,stageUp:n=>'Evolved: '+n,achGot:n=>'Achievement: '+n,
+  doneTitle:'It became a Blue Earth!',doneText:(n,t)=>'"'+n+'" was a gray ball of rock. In '+t+' it grew into a world of water, green and life.',keep:'Keep growing',newPlanet:'Travel to a new planet',
+  shareDone:(n,t,k)=>'I grew the rocky planet "'+n+'" into a Blue Earth! 🌍\n'+t+' (planet #'+k+')\n#TinyPlanetMaker',shareProg:(n,p)=>'Growing planet "'+n+'". '+p+'% to Blue Earth 🌍\n#TinyPlanetMaker',
+  planetName:n=>'Planet '+n,days:'d ',hours:'h ',mins:'m ',secs:'s',reset:'Delete save',resetQ:'Delete all data and start over? (cannot be undone)',
+  how:'How to play',howText:'Tap the planet to gather ✦. Buy Life to earn ✦ even while idle. Evolve to add water and grass, and watch it turn blue and green. ✦ keeps building while the game is closed (up to 8 hours).',
+  toggle:'日本語',bgmOn:'BGM on',bgmOff:'BGM off'}
+};
+const L=k=>T[lang][k];
+
+// ===== 数字の表示 =====
+function fmt(n){
+ n=Math.max(0,n)*(1+1e-9);
+ if(n<1000)return n<10&&n%1>.05?n.toFixed(1):Math.floor(n).toString();
+ if(lang==='ja'){
+  if(n<1e4)return Math.floor(n).toLocaleString('ja');
+  const u=[[1e20,'垓'],[1e16,'京'],[1e12,'兆'],[1e8,'億'],[1e4,'万']];
+  for(const[v,s]of u)if(n>=v){const x=n/v;return(x>=1000?Math.floor(x).toLocaleString('ja'):x>=100?x.toFixed(0):x>=10?x.toFixed(1):x.toFixed(2))+s}
+ }
+ const u=[[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];
+ for(const[v,s]of u)if(n>=v){const x=n/v;return(x>=100?x.toFixed(0):x>=10?x.toFixed(1):x.toFixed(2))+s}
+}
+function fmtTime(ms){
+ let s=Math.floor(ms/1000);const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;
+ return(d?d+L('days')+h+L('hours'):h?h+L('hours')+m+L('mins'):m?m+L('mins')+s+L('secs'):s+L('secs')).trim();
+}
+
+// ===== 惑星の名前 =====
+const SYL=[['ア','a'],['ル','ru'],['ミ','mi'],['ナ','na'],['ソ','so'],['ラ','ra'],['ケ','ke'],['リ','ri'],['オ','o'],['ト','to'],['セ','se'],['ノ','no'],['ハ','ha'],['ユ','yu'],['エ','e'],['カ','ka'],['テ','te'],['ロ','ro'],['シ','shi'],['マ','ma']];
+function makeName(seed){const r=mulberry(seed^0x9e37);const k=2+Math.floor(r()*2);let j='',e='';for(let i=0;i<k;i++){const s=SYL[Math.floor(r()*SYL.length)];j+=s[0];e+=s[1]}return{ja:j+'星',en:e[0].toUpperCase()+e.slice(1)}}
+function pName(p){return lang==='ja'?p.ja:p.en}
+
+// ===== セーブ =====
+const KEY='planet-save';
+function fresh(seed){return{e:15,total:0,stage:0,n:PROD.map(()=>0),ups:[],seed,name:makeName(seed),started:Date.now(),done:false,doneTime:0,shown:false}}
+let S;
+function newSave(){return Object.assign(fresh((Math.random()*1e9)|0),{v:1,taps:0,stars:0,planets:[],seeds:0,seedsAll:0,ach:[],allTotal:0,bgm:true,se:true,last:Date.now(),buyAmt:1})}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.v===1){const b=newSave();return Object.assign(b,d)}}catch(e){}return newSave()}
+function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+S=load();
+
+// ===== 計算 =====
+const has=id=>S.ups.includes(id);
+function prodMult(i){let m=1;for(let k=0;k<4;k++)if(has('p'+i+'_'+k))m*=UM[k];return m}
+function globMult(){let m=1;if(has('g1'))m*=1.5;if(has('g2'))m*=1.5;if(has('g3'))m*=2;return m*(1+.1*S.seeds)*(1+.02*S.ach.length)}
+function prodRate(i){return PROD[i].r*S.n[i]*prodMult(i)*globMult()}
+function rate(){let r=0;for(let i=0;i<PROD.length;i++)r+=prodRate(i);return r}
+function tapValue(){let pct=.01;if(has('t2'))pct+=.02;if(has('t3'))pct+=.04;return(1+rate()*pct)*(has('t1')?2:1)*(1+.1*S.seeds)}
+function costOf(i,k){const c=PROD[i].c*Math.pow(1.15,S.n[i]);return c*(Math.pow(1.15,k)-1)/.15}
+function maxAfford(i){let k=0,c=PROD[i].c*Math.pow(1.15,S.n[i]),e=S.e;while(e>=c&&k<1000){e-=c;c*=1.15;k++}return k}
+function seedsFor(){return S.done?Math.max(1,Math.floor(3*Math.sqrt(S.total/1e8))):0}
+function gain(a){S.e+=a;S.total+=a;S.allTotal+=a}
+
+// 星の見た目を決める値
+function look(){
+ const st=S.stage,n=S.n;
+ return{
+  lava:st>=1?(st>=3?Math.max(0,.6-n[2]*.06):Math.min(1,.5+n[1]*.05)):0,
+  water:st>=3?Math.min(.66,.22+n[2]*.015):0,
+  soil:st>=3?1:st>=2?.4:0,
+  life:st>=4?(st>=7?2:1):0,
+  grass:st>=5?Math.min(1,.12+n[3]/28):0,
+  forest:st>=6?Math.min(1,.1+n[4]/22):0,
+  cloud:st>=4?(st>=9?.44:.38):st>=2?.14:0,
+  atmo:st>=2?(st>=4?.8:.45)+(st>=9?.2:0):0,
+  moon:st>=9
+ };
+}
+const BASE=[0,5,10,18,30,40,52,64,76,100],PI_=[0,1,1,2,2,3,4,5,6],NEED=[10,10,25,15,30,15,12,10,6];
+function blueness(){if(S.stage>=9)return 100;const st=S.stage,gap=BASE[st+1]-BASE[st];return Math.min(99,Math.floor(BASE[st]+gap*.85*Math.min(1,S.n[PI_[st]]/NEED[st])))}
+
+// ===== 乱数とノイズ =====
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeNoise(seed){
+ const r=mulberry(seed),p=new Uint8Array(512),v=new Float32Array(256);
+ for(let i=0;i<256;i++){p[i]=i;v[i]=r()}
+ for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
+ for(let i=0;i<256;i++)p[i+256]=p[i];
+ const sm=t=>t*t*(3-2*t);
+ function n(x,y,z){
+  const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),fx=sm(x-X),fy=sm(y-Y),fz=sm(z-Z),xi=X&255,yi=Y&255,zi=Z&255;
+  const h=(a,b,c)=>v[p[p[p[a]+b]+c]];
+  const x0=h(xi,yi,zi)+(h(xi+1,yi,zi)-h(xi,yi,zi))*fx,x1=h(xi,yi+1,zi)+(h(xi+1,yi+1,zi)-h(xi,yi+1,zi))*fx;
+  const x2=h(xi,yi,zi+1)+(h(xi+1,yi,zi+1)-h(xi,yi,zi+1))*fx,x3=h(xi,yi+1,zi+1)+(h(xi+1,yi+1,zi+1)-h(xi,yi+1,zi+1))*fx;
+  const y0=x0+(x1-x0)*fy,y1=x2+(x3-x2)*fy;return y0+(y1-y0)*fz;
+ }
+ return function fbm(x,y,z,o){let s=0,a=.5,f=1,t=0;for(let i=0;i<o;i++){s+=n(x*f,y*f,z*f)*a;t+=a;a*=.5;f*=2.03}return s/t};
+}
+function rankNorm(arr){const idx=Array.from(arr.keys()).sort((a,b)=>arr[a]-arr[b]),out=new Float32Array(arr.length);idx.forEach((k,i)=>out[k]=i/(arr.length-1));return out}
+
+// ===== 星の地図（テクスチャ）をつくる =====
+function buildTex(seed,TW,TH){
+ const f=makeNoise(seed),N=TW*TH,h=new Float32Array(N),m=new Float32Array(N),c=new Float32Array(N),d=new Float32Array(N),lat=new Float32Array(N);
+ for(let j=0;j<TH;j++){const la=Math.PI/2-(j+.5)/TH*Math.PI,cl=Math.cos(la),sl=Math.sin(la);
+  for(let i=0;i<TW;i++){const lo=(i+.5)/TW*Math.PI*2,x=cl*Math.cos(lo),y=sl,z=cl*Math.sin(lo),k=j*TW+i;
+   const w=f(x*1.3+40,y*1.3,z*1.3,3)-.5;
+   h[k]=f(x*1.5+w*1.2,y*1.5+w,z*1.5-w,6);
+   m[k]=f(x*2.4+90,y*2.4,z*2.4,4);
+   c[k]=f(x*2.2+200,y*4.5,z*2.2,5);
+   d[k]=f(x*7+300,y*7,z*7,3);
+   lat[k]=Math.abs(la)/(Math.PI/2);
+  }}
+ return{TW,TH,h:rankNorm(h),m:rankNorm(m),c:rankNorm(c),d,lat,col:new Uint8ClampedArray(N*3),emi:new Uint8Array(N),cl:new Uint8Array(N),key:''};
+}
+const hex=s=>[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)];
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const C={r1:hex('#4c4844'),r2:hex('#a39d95'),d1:hex('#7a6447'),d2:hex('#c8b184'),lava:hex('#ff5a1f'),lava2:hex('#ffb347'),
+ s0:hex('#4f97a3'),s1:hex('#1d4d63'),sh:hex('#3cb8ea'),dp:hex('#0b3b8f'),sh2:hex('#2fc4f0'),dp2:hex('#0a2f86'),
+ g1:hex('#7cc456'),g2:hex('#4b9a3c'),fo:hex('#2a6430'),fo2:hex('#1d4a26'),snow:hex('#f2f6fb'),ice:hex('#e8f3ff')};
+function colorize(t,P){
+ const key=JSON.stringify(P);if(t.key===key)return;t.key=key;
+ const N=t.TW*t.TH;
+ for(let k=0;k<N;k++){
+  const h=t.h[k],m=t.m[k],dd=t.d[k];let col,emi=0;
+  if(P.water>0&&h<P.water){
+   const dep=Math.sqrt((P.water-h)/P.water);
+   col=P.life>=2?mix(C.sh2,C.dp2,dep):P.life?mix(C.sh,C.dp,dep):mix(C.s0,C.s1,dep);
+  }else{
+   const e=P.water>0?(h-P.water)/(1-P.water):h;
+   col=mix(C.r1,C.r2,Math.min(1,h*.8+dd*.5));
+   if(dd<.33)col=mix(col,C.r1,.5);
+   if(P.soil>0)col=mix(col,mix(C.d1,C.d2,Math.min(1,e*.9+dd*.3)),P.soil*.85);
+   if(P.lava>0&&h<.36){const g=(.36-h)/.36;col=mix(col,mix(C.lava,C.lava2,dd),Math.min(1,P.lava*(.4+g)));emi=Math.round(Math.min(1,P.lava*(.3+g))*255)}
+   if(P.grass>0&&m<P.grass*.92&&e<.8)col=mix(C.g1,C.g2,Math.min(1,m*1.5+dd*.4));
+   if(P.forest>0&&m<P.forest*.55&&e<.72)col=mix(C.fo,C.fo2,dd);
+   if(P.water>0&&e>.9)col=C.snow;
+  }
+  if(P.water>0&&t.lat[k]+(dd-.5)*.12>.86)col=C.ice;
+  t.col[k*3]=col[0];t.col[k*3+1]=col[1];t.col[k*3+2]=col[2];t.emi[k]=emi;
+  const cv=P.cloud>0?Math.max(0,Math.min(1,(t.c[k]-(1-P.cloud))/.14)):0;t.cl[k]=Math.round(cv*(P.cloud<.2?110:225));
+ }
+}
+// 球に貼るための対応表（サイズごとに1回）
+const diskCache={};
+function disk(size,TW,TH){
+ const k=size+'_'+TW;if(diskCache[k])return diskCache[k];
+ const pix=[],u0=[],vr=[],li=[],al=[],rim=[];const R=size/2,tilt=.38,ct=Math.cos(tilt),stt=Math.sin(tilt);
+ let Lx=-.55,Ly=-.38,Lz=.74;const ln=Math.hypot(Lx,Ly,Lz);Lx/=ln;Ly/=ln;Lz/=ln;
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const nx=(x+.5-R)/R,ny=(y+.5-R)/R,r2=nx*nx+ny*ny;if(r2>1.0)continue;
+  const nz=Math.sqrt(Math.max(0,1-r2)),xx=nx*ct-ny*stt,yy=nx*stt+ny*ct;
+  const la=Math.asin(Math.max(-1,Math.min(1,-yy))),lo=Math.atan2(xx,nz);
+  pix.push((y*size+x)*4);u0.push(((lo/(Math.PI*2)+.5)*TW+TW)%TW);
+  vr.push(Math.min(TH-1,Math.max(0,Math.floor((.5-la/Math.PI)*TH)))*TW);
+  const dot=nx*Lx+ny*Ly+nz*Lz;li.push(.07+1.0*Math.pow(Math.max(0,dot),.85));
+  al.push(Math.min(1,(1-Math.sqrt(r2))*R*1.2));rim.push(Math.pow(1-nz,2.5)*Math.max(.15,dot+.4));
+ }
+ return diskCache[k]={n:pix.length,pix:Int32Array.from(pix),u0:Float32Array.from(u0),vr:Int32Array.from(vr),li:Float32Array.from(li),al:Float32Array.from(al),rim:Float32Array.from(rim)};
+}
+function paint(img,t,D,rot,crot,atmo){
+ const o=img.data,TW=t.TW,col=t.col,emi=t.emi,cl=t.cl;
+ for(let k=0;k<D.n;k++){
+  const vr=D.vr[k],u=((D.u0[k]+rot)|0)%TW,i=vr+u,uc=((D.u0[k]+crot)|0)%TW,ca=cl[vr+uc]/255,l=D.li[k];
+  let r=col[i*3],g=col[i*3+1],b=col[i*3+2];
+  if(ca>0){r+=(250-r)*ca;g+=(252-g)*ca;b+=(255-b)*ca}
+  const e=emi[i]/255*(1-ca)*.9;
+  r=r*l+r*e*(1-l);g=g*l+g*e*(1-l)*.6;b=b*l;
+  if(atmo>0){const q=D.rim[k]*atmo;r+=90*q;g+=160*q;b+=255*q}
+  const p=D.pix[k];o[p]=r;o[p+1]=g;o[p+2]=b;o[p+3]=D.al[k]*255;
+ }
+}
+
+// ===== 画面の描画 =====
+const cv=$('cv'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=1,stars=null;
+const OFF=300,off=document.createElement('canvas');off.width=off.height=OFF;const ox=off.getContext('2d'),oimg=ox.createImageData(OFF,OFF);
+let tex=null;
+function rebuildTex(){tex=buildTex(S.seed,512,256);tex.key=''}
+function resize(){
+ const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=Math.max(1,Math.round(r.width*DPR));H=Math.max(1,Math.round(r.height*DPR));cv.width=W;cv.height=H;
+ stars=document.createElement('canvas');stars.width=W;stars.height=H;const s=stars.getContext('2d'),rr=mulberry(7);
+ const g=s.createRadialGradient(W*.5,H*.5,0,W*.5,H*.5,Math.max(W,H)*.7);g.addColorStop(0,'#0a1230');g.addColorStop(1,'#03050c');s.fillStyle=g;s.fillRect(0,0,W,H);
+ for(let i=0;i<W*H/2500;i++){s.globalAlpha=.2+rr()*.7;s.fillStyle=rr()<.15?'#bcd4ff':'#fff';const z=rr()*1.4*DPR+.3;s.fillRect(rr()*W,rr()*H,z,z)}
+ s.globalAlpha=1;
+}
+addEventListener('resize',resize);
+let rot=0,crot=0,pulse=0,moonA=0,lastT=performance.now();
+const parts=[],floats=[];
+let shoot=null,nextShoot=performance.now()+25000;
+function geom(){const R=Math.min(W*.34,H*.26);return{R,x:W/2,y:H*.475}}
+function frame(now){
+ const dt=Math.min(.1,(now-lastT)/1000);lastT=now;
+ tick(dt);
+ const P=look();colorize(tex,P);
+ rot=(rot+dt*6)%512;crot=(crot+dt*9.5)%512;pulse*=Math.pow(.02,dt);moonA+=dt*.25;
+ cx.drawImage(stars,0,0);
+ const g=geom(),R=g.R*(1+pulse*.035);
+ const moonX=g.x+Math.cos(moonA)*g.R*1.65,moonY=g.y+Math.sin(moonA)*g.R*.38-g.R*.1,front=Math.sin(moonA)>0;
+ if(P.moon&&!front)drawMoon(moonX,moonY,g.R*.17);
+ if(P.atmo>0){const ag=cx.createRadialGradient(g.x,g.y,R*.9,g.x,g.y,R*1.28);ag.addColorStop(0,'rgba(90,170,255,'+(.55*P.atmo)+')');ag.addColorStop(1,'rgba(90,170,255,0)');cx.fillStyle=ag;cx.beginPath();cx.arc(g.x,g.y,R*1.28,0,7);cx.fill()}
+ if(P.lava>0&&P.water===0){const lg=cx.createRadialGradient(g.x,g.y,R*.95,g.x,g.y,R*1.15);lg.addColorStop(0,'rgba(255,110,40,'+(.25*P.lava)+')');lg.addColorStop(1,'rgba(255,110,40,0)');cx.fillStyle=lg;cx.beginPath();cx.arc(g.x,g.y,R*1.15,0,7);cx.fill()}
+ paint(oimg,tex,disk(OFF,tex.TW,tex.TH),rot,crot,P.atmo);ox.putImageData(oimg,0,0);
+ cx.imageSmoothingEnabled=true;cx.drawImage(off,g.x-R,g.y-R,R*2,R*2);
+ if(P.moon&&front)drawMoon(moonX,moonY,g.R*.17);
+ // 粒
+ for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>p.l){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97;cx.globalAlpha=1-p.t/p.l;cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.s,0,7);cx.fill()}
+ cx.globalAlpha=1;cx.textAlign='center';cx.font='700 '+(15*DPR)+'px "Zen Maru Gothic",sans-serif';
+ for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t+=dt;if(f.t>1.1){floats.splice(i,1);continue}cx.globalAlpha=1-f.t/1.1;cx.fillStyle=f.c;cx.fillText(f.s,f.x,f.y-f.t*50*DPR)}
+ cx.globalAlpha=1;
+ drawShoot(now,dt);
+ requestAnimationFrame(frame);
+}
+function drawMoon(x,y,r){const mg=cx.createRadialGradient(x-r*.4,y-r*.4,r*.1,x,y,r);mg.addColorStop(0,'#e9e6df');mg.addColorStop(1,'#5d5a57');cx.fillStyle=mg;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
+function burst(x,y,n,c){for(let i=0;i<n;i++){const a=Math.random()*7,s=(40+Math.random()*120)*DPR;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,l:.5+Math.random()*.5,s:(1+Math.random()*2.2)*DPR,c})}}
+// 流れ星
+function drawShoot(now,dt){
+ if(!shoot&&now>nextShoot&&!document.hidden){const fromL=Math.random()<.5;shoot={x:fromL?-50:W+50,y:H*(.08+Math.random()*.3),vx:(fromL?1:-1)*W*.16,vy:H*.05,t:0};nextShoot=now+(has('s1')?35e3:70e3)+Math.random()*40e3}
+ if(!shoot)return;
+ shoot.t+=dt;shoot.x+=shoot.vx*dt;shoot.y+=shoot.vy*dt;
+ if(shoot.t>7){shoot=null;return}
+ const tl=cx.createLinearGradient(shoot.x,shoot.y,shoot.x-shoot.vx*.5,shoot.y-shoot.vy*.5);tl.addColorStop(0,'rgba(255,240,190,.95)');tl.addColorStop(1,'rgba(255,240,190,0)');
+ cx.strokeStyle=tl;cx.lineWidth=3*DPR;cx.lineCap='round';cx.beginPath();cx.moveTo(shoot.x,shoot.y);cx.lineTo(shoot.x-shoot.vx*.5,shoot.y-shoot.vy*.5);cx.stroke();
+ cx.fillStyle='#fff8dc';cx.shadowColor='#ffd36b';cx.shadowBlur=16*DPR;cx.beginPath();cx.arc(shoot.x,shoot.y,4.5*DPR,0,7);cx.fill();cx.shadowBlur=0;
+}
+
+// ===== 進行 =====
+let saveT=0,uiT=0;
+function tick(dt){gain(rate()*dt);saveT+=dt;uiT+=dt;if(saveT>5){saveT=0;save()}if(uiT>.25){uiT=0;updateUI()}}
+cv.addEventListener('pointerdown',ev=>{
+ audioStart();
+ const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)*DPR,y=(ev.clientY-r.top)*DPR;
+ if(shoot&&Math.hypot(x-(shoot.x-shoot.vx*.12),y-(shoot.y-shoot.vy*.12))<75*DPR){
+  const a=Math.max(50,rate()*40)*(has('s1')?2:1);gain(a);S.stars++;burst(shoot.x,shoot.y,40,'#ffe9a8');floats.push({x:shoot.x,y:shoot.y,s:'+'+fmt(a),c:'#ffd36b',t:0});toast(L('star')(fmt(a)));sfx('star');shoot=null;updateUI(true);return;
+ }
+ const g=geom();if(Math.hypot(x-g.x,y-g.y)>g.R*1.1)return;
+ const v=tapValue();gain(v);S.taps++;pulse=1;
+ const P=look();burst(x,y,8,P.grass?'#8ff0a8':P.water?'#8fd8ff':P.lava?'#ffb070':'#d8d2c8');
+ floats.push({x,y,s:'+'+fmt(v),c:'#fff',t:0});sfx('tap');
+ if(S.taps%25===0)checkAch();
+});
+
+// ===== パネル =====
+let tab='evo';
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));renderList();sfx('click')}));
+const nm=o=>o[lang][0],ds=o=>o[lang][1];
+function renderList(){
+ const el=$('list');let h='';
+ if(tab==='evo'){
+  const order=STAGES.map((s,i)=>i).filter(i=>i>S.stage).concat(STAGES.map((s,i)=>i).filter(i=>i&&i<=S.stage).reverse());
+  if(S.done)h+='<div class="card"><h3>🌍 '+L('blueDone').replace(/<\/?b>/g,'')+'</h3><p>'+L('nextDone')+'</p></div>';
+  order.forEach(i=>{const s=STAGES[i];
+   const done=S.stage>=i,isNext=S.stage+1===i,can=isNext&&S.e>=s.cost;
+   if(i>S.stage+2)return;
+   h+='<button class="item '+(done?'done':can?'can':'no')+'" data-stage="'+i+'" '+(done||!isNext?'disabled':'')+'><span class="ic">'+s.ic+'</span><span class="tx"><div class="nm">'+nm(s)+'</div><div class="ds">'+ds(s)+'</div></span><span class="ct">'+(done?L('evolved'):'✦'+fmt(s.cost))+'</span></button>';
+  });
+  h+='<div class="card"><h3>'+L('how')+'</h3><p>'+L('howText')+'</p></div>';
+ }else if(tab==='life'){
+  h+='<div class="amtSel">'+[1,10,0].map(a=>'<button type="button" data-amt="'+a+'" class="'+(S.buyAmt===a?'on':'')+'">'+(a?'×'+a:L('max'))+'</button>').join('')+'</div>';
+  PROD.forEach((p,i)=>{
+   if(p.st>S.stage){if(p.st<=S.stage+2)h+='<div class="item no locked"><span class="ic">🔒</span><span class="tx"><div class="nm">'+nm(p)+'</div><div class="ds">'+L('lockedBy')(nm(STAGES[p.st]))+'</div></span></div>';return}
+   const k=S.buyAmt||Math.max(1,maxAfford(i)),c=costOf(i,k),can=S.e>=c,each=PROD[i].r*prodMult(i)*globMult();
+   h+='<button class="item '+(can?'can':'no')+'" data-prod="'+i+'"><span class="ic">'+p.ic+'</span><span class="tx"><div class="nm">'+nm(p)+(k>1?' ×'+k:'')+'</div><div class="ds">'+ds(p)+'<br>+'+fmt(each)+' / '+L('perSec')+'</div></span><span class="ct">✦'+fmt(c)+'</span><span class="own">'+S.n[i]+'</span></button>';
+  });
+ }else if(tab==='up'){
+  const av=UPS.filter(u=>!has(u.id)&&u.st<=S.stage&&(u.kind!=='prod'||S.n[u.p]>=u.need)).sort((a,b)=>a.cost-b.cost);
+  if(!av.length)h+='<div class="card"><p>'+L('upNone')+'</p></div>';
+  av.forEach(u=>{const can=S.e>=u.cost;h+='<button class="item '+(can?'can':'no')+'" data-up="'+u.id+'"><span class="ic">'+u.ic+'</span><span class="tx"><div class="nm">'+nm(u)+'</div><div class="ds">'+ds(u)+'</div></span><span class="ct">✦'+fmt(u.cost)+'</span></button>'});
+  const got=UPS.filter(u=>has(u.id));if(got.length){h+='<div class="sec">'+L('bought')+' '+got.length+'/'+UPS.length+'</div>';h+='<div class="card"><p>'+got.map(u=>u.ic+' '+nm(u)).join('　')+'</p></div>'}
+ }else{
+  const sd=seedsFor();
+  h+='<div class="card"><h3>'+L('stats')+'</h3><div class="stats"><span>'+L('stAge')+'</span><span>'+fmtTime((S.done?S.doneTime:Date.now()-S.started))+'</span><span>'+L('stTotal')+'</span><span>'+fmt(S.total)+'</span><span>'+L('stTaps')+'</span><span>'+S.taps.toLocaleString()+'</span><span>'+L('stStars')+'</span><span>'+S.stars+'</span><span>'+L('stPlanets')+'</span><span>'+S.planets.length+'</span><span>'+L('stSeeds')+'</span><span>🌰 '+S.seeds+'</span><span>'+L('stBonus')+'</span><span>×'+globMult().toFixed(2)+'</span></div></div>';
+  h+='<div class="card"><h3>🚀 '+L('prestige')+'</h3><p>'+(S.done?L('prestigeDesc'):L('prestigeLock'))+'</p><button class="big blue" id="presBtn" type="button" '+(S.done?'':'disabled')+'>'+(S.done?L('prestigeBtn')(sd):L('prestige'))+'</button></div>';
+  h+='<div class="card"><h3>'+L('share')+'</h3>'+shareHTML('s')+'</div>';
+  h+='<div class="sec">'+L('gallery')+' ('+S.planets.length+')</div>';
+  h+=S.planets.length?'<div class="gal">'+S.planets.map((p,i)=>'<figure><canvas width="72" height="72" data-gal="'+i+'"></canvas>'+esc(pName(p.name))+'<br>'+fmtTime(p.time)+'</figure>').join('')+'</div>':'<div class="card"><p>'+L('galEmpty')+'</p></div>';
+  h+='<div class="sec">'+L('ach')+' '+S.ach.length+'/'+ACH.length+' — '+L('achNote')+'</div><div class="ach">'+ACH.map(a=>'<div class="'+(S.ach.includes(a.id)?'got':'')+'"><b>'+(S.ach.includes(a.id)?'★ ':'☆ ')+nm(a)+'</b>'+ds(a)+'</div>').join('')+'</div>';
+  h+='<a class="kofi" href="https://ko-fi.com/blueearthgames" target="_blank" rel="noopener">'+L('support')+'</a>';
+  h+='<button class="big ghost" id="resetBtn" type="button" style="font-size:12px;font-weight:500;color:var(--dim)">'+L('reset')+'</button>';
+ }
+ el.innerHTML=h;
+ if(tab==='rec'){bindShare('s');el.querySelectorAll('[data-gal]').forEach(c=>{const p=S.planets[+c.dataset.gal];thumb(c,p.seed)});
+  const pb=$('presBtn');if(pb)pb.onclick=prestige;$('resetBtn').onclick=()=>{if(confirm(L('resetQ'))){localStorage.removeItem(KEY);S=newSave();rebuildTex();renderList();updateUI(true)}}}
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('list').addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;audioStart();
+ if(b.dataset.amt!==undefined){S.buyAmt=+b.dataset.amt;renderList();sfx('click');return}
+ if(b.dataset.stage){const i=+b.dataset.stage,s=STAGES[i];if(S.stage+1===i&&S.e>=s.cost){S.e-=s.cost;S.stage=i;onStage(i)}return}
+ if(b.dataset.prod){const i=+b.dataset.prod,k=S.buyAmt||maxAfford(i);if(k<1)return;const c=costOf(i,k);if(S.e>=c){S.e-=c;S.n[i]+=k;sfx('buy');const g=geom();burst(g.x,g.y,6+k,'#9fd0ff');checkAch();renderList();updateUI(true)}return}
+ if(b.dataset.up){const u=UPS.find(x=>x.id===b.dataset.up);if(u&&!has(u.id)&&S.e>=u.cost){S.e-=u.cost;S.ups.push(u.id);sfx('buy');renderList();updateUI(true)}}
+});
+function onStage(i){
+ sfx(i===9?'done':'stage');const g=geom();burst(g.x,g.y,70,i>=5?'#8ff0a8':'#8fd8ff');pulse=2;
+ toast(L('stageUp')(nm(STAGES[i])));
+ if(i===9&&!S.done){S.done=true;S.doneTime=Date.now()-S.started;S.planets.push({seed:S.seed,name:S.name,time:S.doneTime,date:Date.now()});checkAch();save();setTimeout(showDone,900)}
+ checkAch();renderList();updateUI(true);save();
+}
+function showDone(){
+ const k=S.planets.length;
+ $('mbox').innerHTML='<div style="font-size:13px;color:var(--dim);letter-spacing:.2em">BLUE EARTH</div><h2>'+L('doneTitle')+'</h2><canvas id="doneCv" width="320" height="320"></canvas><p>'+L('doneText')(pName(S.name),fmtTime(S.doneTime))+'</p>'+shareHTML('m')+'<button class="big blue" id="mNew" type="button">'+L('newPlanet')+'</button><button class="big ghost" id="mKeep" type="button">'+L('keep')+'</button>';
+ $('modal').classList.add('show');thumb($('doneCv'),S.seed,true);bindShare('m');
+ $('mKeep').onclick=()=>$('modal').classList.remove('show');
+ $('mNew').onclick=()=>{$('modal').classList.remove('show');prestige()};
+}
+function prestige(){
+ if(!S.done)return;if(!confirm(L('confirm')))return;
+ const sd=seedsFor();S.seeds+=sd;S.seedsAll+=sd;
+ Object.assign(S,fresh((Math.random()*1e9)|0));
+ rebuildTex();sfx('stage');checkAch();renderList();updateUI(true);save();
+}
+// 図鑑の小さな星
+function thumb(c,seed,big){
+ const t=buildTex(seed,big?256:128,big?128:64);colorize(t,{lava:0,water:.66,soil:1,life:2,grass:1,forest:1,cloud:.44,atmo:1,moon:true});
+ const sz=c.width,x=c.getContext('2d'),img=x.createImageData(sz,sz),D=disk(sz,t.TW,t.TH);paint(img,t,D,seed%t.TW,0,1);x.putImageData(img,0,0);
+}
+
+// ===== シェア =====
+function shareText(){return S.done?L('shareDone')(pName(S.name),fmtTime(S.doneTime),S.planets.length):L('shareProg')(pName(S.name),blueness())}
+function shareHTML(p){return '<p class="stext" id="'+p+'Text"></p><div class="shrow"><a id="'+p+'X" target="_blank" rel="noopener">X</a><a id="'+p+'Line" target="_blank" rel="noopener">LINE</a><button type="button" id="'+p+'Copy">'+L('copy')+'</button></div>'}
+function bindShare(p){
+ const t=shareText(),e=encodeURIComponent;$(p+'Text').textContent=t+'\n'+SHARE_URL;
+ $(p+'X').href='https://x.com/intent/post?text='+e(t)+'&url='+e(SHARE_URL);$(p+'Line').href='https://line.me/R/share?text='+e(t+'\n'+SHARE_URL);
+ $(p+'Copy').onclick=async ev=>{const b=ev.currentTarget;try{if(navigator.share&&/Mobi/i.test(navigator.userAgent)){await navigator.share({text:t,url:SHARE_URL});return}await navigator.clipboard.writeText(t+'\n'+SHARE_URL);b.textContent=L('copied')}catch(err){b.textContent=L('hold');const r=document.createRange();r.selectNodeContents($(p+'Text'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}};
+}
+
+// ===== 表示の更新 =====
+let lastSig='';
+function updateUI(force){
+ $('amt').textContent=fmt(S.e);
+ $('rate').textContent='+'+fmt(rate())+' / '+L('perSec')+'　·　'+fmt(tapValue())+' '+L('tap');
+ const b=blueness();$('barB').style.width=b+'%';$('blabel').innerHTML=S.done?L('blueDone'):L('blue')(b);
+ $('pname').textContent=L('planetName')(pName(S.name))+(S.seeds?'　🌰'+S.seeds:'');
+ const nx=STAGES[S.stage+1];$('nextHint').textContent=nx?L('next')(nm(nx),fmt(nx.cost)):L('nextDone');
+ // 買えるものがあるかでタブに点
+ const canEvo=nx&&S.e>=nx.cost,canLife=PROD.some((p,i)=>p.st<=S.stage&&S.e>=costOf(i,1)),canUp=UPS.some(u=>!has(u.id)&&u.st<=S.stage&&(u.kind!=='prod'||S.n[u.p]>=u.need)&&S.e>=u.cost);
+ $('dotEvo').classList.toggle('show',!!canEvo);$('dotLife').classList.toggle('show',canLife);$('dotUp').classList.toggle('show',canUp);
+ // 一覧の「買える/買えない」が変わったら描き直す
+ const sig=tab+'|'+[...$('list').querySelectorAll('.item')].length+'|'+(tab==='evo'?canEvo:tab==='life'?PROD.map((p,i)=>S.e>=costOf(i,S.buyAmt||Math.max(1,maxAfford(i)))?1:0).join('')+PROD.map((p,i)=>S.buyAmt?0:maxAfford(i)).join(','):tab==='up'?UPS.map(u=>!has(u.id)&&u.st<=S.stage&&(u.kind!=='prod'||S.n[u.p]>=u.need)?(S.e>=u.cost?2:1):0).join(''):'r');
+ if(force||sig!==lastSig){lastSig=sig;if(tab!=='rec'||force)renderList()}
+ checkAchLight();
+}
+let achT=0;function checkAchLight(){if(++achT%8===0)checkAch()}
+function checkAch(){for(const a of ACH)if(!S.ach.includes(a.id)&&a.ok(S)){S.ach.push(a.id);toast(L('achGot')(nm(a)));sfx('ach');$('dotRec').classList.add('show')}}
+// お知らせは順番に1つずつ出す
+const toastQ=[];let toastBusy=false;
+function toast(s){toastQ.push(s);if(toastQ.length>4)toastQ.splice(0,toastQ.length-4);if(!toastBusy)nextToast()}
+function nextToast(){const t=$('toast'),s=toastQ.shift();if(s===undefined){toastBusy=false;return}toastBusy=true;t.textContent=s;t.classList.add('show');setTimeout(()=>{t.classList.remove('show');setTimeout(nextToast,350)},2300)}
+document.querySelector('[data-tab="rec"]').addEventListener('click',()=>$('dotRec').classList.remove('show'));
+
+// ===== 言語 =====
+function applyLang(){
+ document.documentElement.lang=lang;document.title=lang==='ja'?'ちいさな惑星づくり Blue Earth':'Tiny Planet Maker: Blue Earth';
+ document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=L(e.dataset.i18n));
+ $('langBtn').textContent=L('toggle');updateUI(true);
+}
+$('langBtn').addEventListener('click',()=>{lang=lang==='ja'?'en':'ja';try{localStorage.setItem('beg-lang',lang)}catch(e){}applyLang();sfx('click')});
+
+// ===== 音（Web Audio でその場で合成） =====
+let AC=null,master,bgmG,seG,dly,nextBar=0,bar=0,schedTimer=null;
+function audioStart(){
+ if(AC){if(AC.state==='suspended')AC.resume();return}
+ try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ master=AC.createGain();master.gain.value=.8;master.connect(AC.destination);
+ bgmG=AC.createGain();bgmG.gain.value=S.bgm?.32:0;seG=AC.createGain();seG.gain.value=S.se?.5:0;seG.connect(master);
+ dly=AC.createDelay(1);dly.delayTime.value=.42;const fb=AC.createGain();fb.gain.value=.38;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;
+ bgmG.connect(master);bgmG.connect(dly);dly.connect(lp);lp.connect(fb);fb.connect(dly);lp.connect(master);
+ nextBar=AC.currentTime+.2;schedTimer=setInterval(sched,400);
+}
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+// D - Bm - G - A の4小節をくり返す、ゆったりした宇宙の曲
+const CH=[[50,57,62,66,69],[47,54,59,62,66],[43,50,55,59,62],[45,52,57,61,64]];
+const PENTA=[62,64,66,69,71,74,76,78,81,83];
+function pad(t,f,len,vol){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*1.003;lp.type='lowpass';lp.frequency.value=900;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+1.6);g.gain.setValueAtTime(vol,t+len-1.2);g.gain.linearRampToValueAtTime(0,t+len+.8);
+ o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(bgmG);o.start(t);o2.start(t);o.stop(t+len+1);o2.stop(t+len+1)}
+function bell(t,f,vol,dest){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.8);o.connect(g);g.connect(dest);o.start(t);o.stop(t+1.9)}
+function sched(){
+ if(!AC||!S.bgm)return;
+ while(nextBar<AC.currentTime+1.2){
+  const t=nextBar,len=6,ch=CH[bar%4];
+  ch.slice(1).forEach((m,i)=>pad(t,mtof(m),len,.05-i*.006));
+  if(S.stage>=3)pad(t,mtof(ch[0]-12),len,.07);
+  const notes=2+Math.min(7,S.stage);
+  for(let i=0;i<notes;i++){const at=t+Math.floor(Math.random()*12)*.5;bell(at,mtof(PENTA[Math.floor(Math.random()*PENTA.length)]),.05,bgmG)}
+  nextBar+=len;bar++;
+ }
+}
+function sfx(k){
+ if(!AC||!S.se)return;const t=AC.currentTime;
+ if(k==='tap')bell(t,mtof(PENTA[Math.floor(Math.random()*5)]+12),.12,seG);
+ else if(k==='click')bell(t,1200,.04,seG);
+ else if(k==='buy'){bell(t,mtof(74),.12,seG);bell(t+.07,mtof(81),.12,seG)}
+ else if(k==='ach'){[76,81,86].forEach((m,i)=>bell(t+i*.09,mtof(m),.12,seG))}
+ else if(k==='star'){for(let i=0;i<8;i++)bell(t+i*.05,mtof(81+i*2),.08,seG)}
+ else if(k==='stage'){[62,66,69,74,78].forEach((m,i)=>bell(t+i*.1,mtof(m),.14,seG))}
+ else if(k==='done'){[62,66,69,74,78,81,86].forEach((m,i)=>bell(t+i*.12,mtof(m),.15,seG));[50,57,62,66].forEach(m=>bell(t+.9,mtof(m),.12,seG))}
+}
+function setBtns(){$('bgmBtn').classList.toggle('off',!S.bgm);$('seBtn').classList.toggle('off',!S.se);$('seBtn').textContent=S.se?'🔊':'🔇'}
+$('bgmBtn').addEventListener('click',()=>{audioStart();S.bgm=!S.bgm;if(bgmG)bgmG.gain.setTargetAtTime(S.bgm?.32:0,AC.currentTime,.3);if(S.bgm&&AC)nextBar=Math.max(nextBar,AC.currentTime+.1);setBtns();save()});
+$('seBtn').addEventListener('click',()=>{audioStart();S.se=!S.se;if(seG)seG.gain.value=S.se?.5:0;setBtns();save();sfx('click')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(AC)AC.suspend()}else{offline();if(AC)AC.resume()}});
+addEventListener('pagehide',save);
+
+// ===== 留守のあいだ =====
+function offline(){
+ const away=Math.min(8*3600e3,Date.now()-S.last);
+ if(away>30e3){const a=rate()*away/1000;if(a>0){gain(a);toast(L('offline')(fmtTime(away),fmt(a)))}}
+ S.last=Date.now();lastT=performance.now();
+}
+
+// ===== 起動 =====
+rebuildTex();resize();setBtns();offline();applyLang();checkAch();
+if(S.done&&!S.shown){S.shown=true}
+requestAnimationFrame(t=>{lastT=t;frame(t)});
+// テスト用：?debug でたくさんの ✦
+if(/[?&]debug/.test(location.search))window.PL={get S(){return S},gain,onStage,star:()=>{nextShoot=0},get shoot(){return shoot}};
+</script>
+<script>if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script data-goatcounter="https://blue-earth-games.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
